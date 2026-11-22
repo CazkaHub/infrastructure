@@ -1,0 +1,20 @@
+# ==============================================================================
+# Profile: aws-iot (config/application-aws-iot.yml)
+# Seluruh endpoint dan material sertifikat mTLS (PEM content) diambil langsung
+# sebagai String value dari AWS Secrets Manager (tanpa perlu load file .pem):
+# - cazka.aws.region
+# - cazka.aws.iot.endpoint
+# - cazka.aws.iot.policy-name
+# - cazka.aws.iot.root-ca-pem
+# - cazka.aws.iot.certificate-pem
+# - cazka.aws.iot.private-key-pem
+# ==============================================================================
+aws:
+  iot:
+    region: ${cazka.aws.region:ap-southeast-1}
+    broker-endpoint: ${cazka.aws.iot.endpoint:localhost.iot.ap-southeast-1.amazonaws.com}
+    mqtt-port: 8883
+    default-policy-name: ${cazka.aws.iot.policy-name:ChargeLockerDeviceStrictPolicy}
+    root-ca-pem: ${cazka.aws.iot.root-ca-pem:local-dev-root-ca-pem}
+    certificate-pem: ${cazka.aws.iot.certificate-pem:local-dev-certificate-pem}
+    private-key-pem: ${cazka.aws.iot.private-key-pem:local-dev-private-key-pem}

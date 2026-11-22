@@ -1,0 +1,29 @@
+# ==============================================================================
+# Profile: postgres (config/application-postgres.yml)
+# Key credential diambil otomatis oleh Config Server dari AWS Secrets Manager:
+# - cazka.postgres.host
+# - cazka.postgres.port
+# - cazka.postgres.database
+# - cazka.postgres.username
+# - cazka.postgres.password
+# Saat dijalankan di lokal (tanpa AWS Secrets Manager), otomatis memakai nilai
+# default setelah tanda ":" (localhost, 5432, cazka, postgres).
+# ==============================================================================
+spring:
+  datasource:
+    url: jdbc:postgresql://${cazka.postgres.host:localhost}:${cazka.postgres.port:5432}/${cazka.postgres.database:cazka}
+    username: ${cazka.postgres.username:postgres}
+    password: ${cazka.postgres.password:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 15
+      minimum-idle: 5
+      connection-timeout: 2000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC

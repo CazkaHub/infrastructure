@@ -1,0 +1,58 @@
+server:
+  port: ${CAZKA_SERVER_PORT:8888}
+
+spring:
+  application:
+    name: infrastructure
+  threads:
+    virtual:
+      enabled: true
+  profiles:
+    # Local default: "native" (baca folder ./config di lokal, tanpa AWS Secrets Manager).
+    # Deployment AWS: set CAZKA_CONFIG_SERVER_PROFILES="git,aws-secretsmanager"
+    active: ${CAZKA_CONFIG_SERVER_PROFILES:native}
+  cloud:
+    config:
+      server:
+        default-label: main
+        accept-empty: true
+        # Mode Local: langsung baca file YAML dari folder ./config
+        native:
+          search-locations: file:./config,classpath:/config
+          order: 2
+        # Mode Deployment (Non-Credential YAML): baca folder config/ dari Git repository ini
+        git:
+          uri: ${CAZKA_CONFIG_GIT_URI:https://github.com/CazkaHub/infrastructure.git}
+          default-label: main
+          search-paths: config
+          clone-on-start: true
+          force-pull: true
+          refresh-rate: 15
+          order: 2
+        # Mode Deployment (Credential): fitur bawaan Spring Cloud Config Server
+        # otomatis menarik key-value secret dari AWS Secrets Manager (order=1, prioritas tertinggi)
+        aws-secretsmanager:
+          region: ${CAZKA_AWS_REGION:ap-southeast-1}
+          prefix: ${CAZKA_AWS_SECRETS_PREFIX:/cazka/secret}
+          default-label: AWSCURRENT
+          profile-separator: "-"
+          ignore-label: true
+          order: 1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+
+logging:
+  level:
+    root: ${CAZKA_LOG_LEVEL_ROOT:INFO}
+    com.cazka: ${CAZKA_LOG_LEVEL_APP:INFO}
+    org.springframework.cloud.config: ${CAZKA_LOG_LEVEL_CONFIG:INFO}
+

@@ -1,0 +1,15 @@
+# ==============================================================================
+# Profile: jwt (config/application-jwt.yml)
+# Key credential yang diambil dari AWS Secrets Manager saat deployment:
+# - cazka.jwt.public-key
+# - cazka.jwt.private-key
+# ==============================================================================
+cazka:
+  security:
+    jwt:
+      algorithm: RS256
+      issuer: ${cazka.jwt.issuer:cazka-auth-service}
+      access-token-ttl-seconds: ${cazka.jwt.access-ttl-seconds:900}
+      refresh-token-ttl-seconds: ${cazka.jwt.refresh-ttl-seconds:604800}
+      public-key: ${cazka.jwt.public-key:local-dev-public-key}
+      private-key: ${cazka.jwt.private-key:local-dev-private-key}

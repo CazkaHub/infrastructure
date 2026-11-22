@@ -1,0 +1,70 @@
+# ==============================================================================
+# Profile: observability (config/application-observability.yml)
+# Konfigurasi general logging, virtual threads, HTTP timeout/retry, dan
+# ekspor OTLP Micrometer + OpenTelemetry ke Amazon CloudWatch Agent.
+# ==============================================================================
+cazka:
+  environment: ${cazka.environment:development}
+  timezone:
+    display: Asia/Jakarta
+    storage: UTC
+  http:
+    client:
+      connect-timeout-ms: ${cazka.http.connect-timeout-ms:2000}
+      read-timeout-ms: ${cazka.http.read-timeout-ms:5000}
+      retry:
+        max-attempts: 3
+        initial-backoff-ms: 200
+        multiplier: 2.0
+  observability:
+    aws:
+      region: ${cazka.aws.region:ap-southeast-1}
+      cloudwatch:
+        log-group-prefix: /cazka/development
+        metrics-namespace: CAZKA
+
+spring:
+  threads:
+    virtual:
+      enabled: true
+  jackson:
+    time-zone: UTC
+    serialization:
+      write-dates-as-timestamps: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+  observations:
+    key-values:
+      environment: ${cazka.environment:development}
+  metrics:
+    tags:
+      environment: ${cazka.environment:development}
+  otlp:
+    metrics:
+      export:
+        enabled: ${cazka.otlp.metrics-enabled:true}
+        url: ${cazka.otlp.metrics-url:http://localhost:4318/v1/metrics}
+        step: 60s
+    tracing:
+      endpoint: ${cazka.otlp.tracing-url:http://localhost:4318/v1/traces}
+  tracing:
+    enabled: ${cazka.tracing.enabled:true}
+    propagation:
+      type: w3c
+    sampling:
+      probability: 1.0
+
+logging:
+  level:
+    root: ${cazka.logging.level.root:INFO}
+    com.cazka: ${cazka.logging.level.app:INFO}
+

@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### CAZKA Local Secret Overrides (Never Commit) ###
+config/local-secrets.yml
+
