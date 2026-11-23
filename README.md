@@ -63,7 +63,41 @@ spring:
 
 ---
 
-## 3. Cara Pakai di Masing-Masing Microservice
+## 3. Environment Variables untuk CI/CD Pipeline & Docker Deployment
+
+Nilai-nilai sensitif/spesifik deployment pada [`src/main/resources/application.yml`](./src/main/resources/application.yml) untuk profile `git` dan `aws-secretsmanager` **tidak memiliki default value** (pure di-inject dari CI/CD pipeline / container environment):
+
+| Environment Variable | Wajib di Deployment? | Contoh Nilai di CI/CD Pipeline | Keterangan |
+|---|---|---|---|
+| `CAZKA_CONFIG_SERVER_PROFILES` | **Wajib** | `git,aws-secretsmanager` | Mengaktifkan backend Git + AWS Secrets Manager |
+| `CAZKA_CONFIG_GIT_URI` | **Wajib** | `https://github.com/CazkaHub/infrastructure.git` | URL repository Git yang menyimpan folder `config/` |
+| `CAZKA_CONFIG_GIT_DEFAULT_LABEL` | **Wajib** | `main` | Branch Git yang dibaca oleh Config Server |
+| `CAZKA_CONFIG_GIT_SEARCH_PATHS` | **Wajib** | `config` | Path folder konfigurasi di dalam repository Git |
+| `CAZKA_AWS_REGION` | **Wajib** | `ap-southeast-1` | Region AWS Secrets Manager |
+| `CAZKA_AWS_SECRETS_PREFIX` | **Wajib** | `/cazka/development` | Prefix path secret di AWS Secrets Manager |
+| `CAZKA_SERVER_PORT` | Opsional | `8888` | Port HTTP Config Server (default `8888`) |
+| `CAZKA_LOG_LEVEL_ROOT` | Opsional | `INFO` | Log level root (default `INFO`) |
+| `CAZKA_LOG_LEVEL_APP` | Opsional | `INFO` | Log level package `com.cazka` (default `INFO`) |
+
+### Build & Run Docker Container
+```bash
+# Build image (Multi-stage, Layered JAR, Alpine JRE 25, Non-Root User)
+docker build -t cazka-infrastructure:latest .
+
+# Run container (contoh simulasi variabel dari CI/CD pipeline)
+docker run -d --name cazka-config-server -p 8888:8888 \
+  -e CAZKA_CONFIG_SERVER_PROFILES="git,aws-secretsmanager" \
+  -e CAZKA_CONFIG_GIT_URI="https://github.com/CazkaHub/infrastructure.git" \
+  -e CAZKA_CONFIG_GIT_DEFAULT_LABEL="main" \
+  -e CAZKA_CONFIG_GIT_SEARCH_PATHS="config" \
+  -e CAZKA_AWS_REGION="ap-southeast-1" \
+  -e CAZKA_AWS_SECRETS_PREFIX="/cazka/development" \
+  cazka-infrastructure:latest
+```
+
+---
+
+## 4. Cara Pakai di Masing-Masing Microservice
 
 Di repository masing-masing microservice (yang mengurus port dan config spesifiknya sendiri), cukup tambahkan dependency `spring-cloud-starter-config` dan pilih profile general apa saja yang mau diambil dari Config Server pada `application.yml` service tersebut:
 
