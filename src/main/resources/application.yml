@@ -62,6 +62,8 @@ spring:
         default-label: ${CAZKA_CONFIG_GIT_DEFAULT_LABEL}
         git:
           uri: ${CAZKA_CONFIG_GIT_URI}
+          username: ${CAZKA_CONFIG_GIT_USERNAME}
+          password: ${CAZKA_CONFIG_GIT_PASSWORD}
           default-label: ${CAZKA_CONFIG_GIT_DEFAULT_LABEL}
           search-paths: ${CAZKA_CONFIG_GIT_SEARCH_PATHS}
           clone-on-start: true
