@@ -36,7 +36,7 @@ COPY --from=builder --chown=cazka:cazka /workspace/extracted/snapshot-dependenci
 COPY --from=builder --chown=cazka:cazka /workspace/extracted/application/ ./
 
 # Tune JVM flags for container memory limits and fast startup
-ENV JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+ENV JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom -Duser.timezone=Asia/Jakarta"
 
 USER cazka:cazka
 

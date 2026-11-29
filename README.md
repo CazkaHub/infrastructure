@@ -29,7 +29,7 @@ This repository separates **Config Server runtime settings** from **shared clien
 
 | Profile | File | Responsibility |
 |---|---|---|
-| `postgres` | [`config/application-postgres.yml`](./config/application-postgres.yml) | PostgreSQL datasource URL/credentials, HikariCP pool sizing, Hibernate `ddl-auto: validate`, UTC JDBC timezone. |
+| `postgres` | [`config/application-postgres.yml`](./config/application-postgres.yml) | PostgreSQL datasource URL/credentials, HikariCP pool sizing, Hibernate `ddl-auto: validate`, UTC+7 (`Asia/Jakarta`) JDBC timezone. |
 | `aws-iot` | [`config/application-aws-iot.yml`](./config/application-aws-iot.yml) | AWS IoT Core MQTT endpoint (`8883`), device policy name, and PEM-encoded mTLS certificate material. |
 | `jwt` | [`config/application-jwt.yml`](./config/application-jwt.yml) | RS256 JWT issuer, access/refresh token TTLs, and RSA public/private keys. |
 | `observability` | [`config/application-observability.yml`](./config/application-observability.yml) | Virtual threads, Jackson UTC serialization, HTTP client timeouts/retries, CloudWatch log-group conventions, and OTLP metrics/tracing export. |
@@ -90,7 +90,7 @@ Store only the actual secret keys matching the placeholders in `config/applicati
 
 Logback output format is controlled by the `CAZKA_LOG_JSON_ENABLED` environment variable (`cazka.logging.json.enabled`, default `true`):
 
-- `CAZKA_LOG_JSON_ENABLED=true` — Emits structured UTC JSON logs via `LogstashEncoder` with allowlisted MDC fields (`requestId`, `traceId`, `spanId`, `operation`, `clientApp`, `clientIp`, `httpMethod`, `httpPath`, `httpStatus`, `durationMs`, `outcome`, `errorCode`). Recommended for container/CloudWatch deployments.
+- `CAZKA_LOG_JSON_ENABLED=true` — Emits structured UTC+7 (`Asia/Jakarta`) JSON logs via `LogstashEncoder` with allowlisted MDC fields (`requestId`, `traceId`, `spanId`, `operation`, `clientApp`, `clientIp`, `httpMethod`, `httpPath`, `httpStatus`, `durationMs`, `outcome`, `errorCode`). Recommended for container/CloudWatch deployments.
 - `CAZKA_LOG_JSON_ENABLED=false` — Emits standard human-readable Spring Boot console logs. Recommended for local development.
 
 ### Request Access Logging
