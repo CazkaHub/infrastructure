@@ -76,7 +76,7 @@ spring:
 spring:
   config:
     activate:
-      on-profile: aws-secretsmanager
+      on-profile: awssecretsmanager
   cloud:
     config:
       server:
