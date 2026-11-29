@@ -20,7 +20,7 @@ cazka:
     aws:
       region: ${cazka.aws.region:ap-southeast-1}
       cloudwatch:
-        log-group-prefix: /cazka/development
+        log-group-prefix: /cazka/${cazka.environment}
         metrics-namespace: CAZKA
 
 spring:
