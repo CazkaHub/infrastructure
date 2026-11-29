@@ -1,7 +1,7 @@
 # ==============================================================================
 # Profile: aws-iot (config/application-aws-iot.yml)
-# Seluruh endpoint dan material sertifikat mTLS (PEM content) diambil langsung
-# sebagai String value dari AWS Secrets Manager (tanpa perlu load file .pem):
+# Broker endpoint and mTLS certificate material (PEM content) are injected as
+# string values from AWS Secrets Manager without mounting .pem files:
 # - cazka.aws.region
 # - cazka.aws.iot.endpoint
 # - cazka.aws.iot.policy-name

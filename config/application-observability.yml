@@ -1,7 +1,7 @@
 # ==============================================================================
 # Profile: observability (config/application-observability.yml)
-# Konfigurasi general logging, virtual threads, HTTP timeout/retry, dan
-# ekspor OTLP Micrometer + OpenTelemetry ke Amazon CloudWatch Agent.
+# Shared logging, Java virtual threads, HTTP client timeout/retry, and
+# Micrometer + OpenTelemetry OTLP export settings for Amazon CloudWatch Agent.
 # ==============================================================================
 cazka:
   environment: ${cazka.environment:development}

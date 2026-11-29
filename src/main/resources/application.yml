@@ -1,6 +1,11 @@
 server:
   port: ${CAZKA_SERVER_PORT:8888}
 
+cazka:
+  logging:
+    json:
+      enabled: ${CAZKA_LOG_JSON_ENABLED:true}
+
 spring:
   application:
     name: infrastructure
@@ -9,7 +14,7 @@ spring:
       enabled: true
   profiles:
     # Local default: "native".
-    # Pada CI/CD deployment, set ENV: CAZKA_CONFIG_SERVER_PROFILES="git,aws-secretsmanager"
+    # In deployed environments, set CAZKA_CONFIG_SERVER_PROFILES="git,awssecretsmanager".
     active: ${CAZKA_CONFIG_SERVER_PROFILES:native}
   cloud:
     config:
@@ -35,7 +40,7 @@ logging:
 
 ---
 # ==============================================================================
-# Profile: native (Khusus Eksekusi Lokal)
+# Profile: native (Local Development)
 # ==============================================================================
 spring:
   config:
@@ -50,7 +55,7 @@ spring:
 
 ---
 # ==============================================================================
-# Profile: git (Deployment - Pure dari ENV CI/CD Pipeline, Tanpa Default Value)
+# Profile: git (Deployed Environments - Provided via CI/CD Environment Variables)
 # ==============================================================================
 spring:
   config:
@@ -73,7 +78,7 @@ spring:
 
 ---
 # ==============================================================================
-# Profile: aws-secretsmanager (Deployment - Pure dari ENV CI/CD Pipeline)
+# Profile: awssecretsmanager (Deployed Environments - Provided via CI/CD)
 # ==============================================================================
 spring:
   config:

@@ -1,105 +1,195 @@
-# CAZKA Infrastructure — Spring Cloud Config Server
+# CAZKA Infrastructure — Centralized Configuration Server
 
-Repository `infrastructure` adalah **Spring Cloud Config Server** terpusat untuk menyediakan konfigurasi general (PostgreSQL, AWS IoT Core MQTT, JWT, Observability) dan mengambil credential langsung dari **AWS Secrets Manager** menggunakan fitur bawaan Spring Cloud Config Server.
-
----
-
-## 1. Struktur yang Sangat Simple (Tanpa Kode Custom)
-
-Tidak ada kode Java custom sama sekali di repository ini selain [`InfrastructureApplication.java`](./src/main/java/com/cazka/infrastructure/InfrastructureApplication.java) yang dianotasi dengan `@EnableConfigServer`.
-
-### 1.1 Apa beda `src/main/resources/application.yml` dengan folder `config/`?
-1. **[`src/main/resources/application.yml`](./src/main/resources/application.yml)** adalah konfigurasi milik **aplikasi Config Server ini sendiri** (jalan di port `8888`, mengatur koneksi Config Server ke folder `./config`, Git, dan AWS Secrets Manager).
-2. **Folder [`config/`](./config)** adalah kumpulan **file konfigurasi general per-profile** yang akan diambil (di-load) oleh microservice lain:
-   - [`config/application-postgres.yml`](./config/application-postgres.yml) $\rightarrow$ profile **`postgres`** (koneksi PostgreSQL 18, HikariCP, Hibernate `ddl-auto: validate`)
-   - [`config/application-aws-iot.yml`](./config/application-aws-iot.yml) $\rightarrow$ profile **`aws-iot`** (koneksi MQTT AWS IoT Core `ap-southeast-1`, port `8883`)
-   - [`config/application-jwt.yml`](./config/application-jwt.yml) $\rightarrow$ profile **`jwt`** (konfigurasi autentikasi JWT RS256)
-   - [`config/application-observability.yml`](./config/application-observability.yml) $\rightarrow$ profile **`observability`** (Java 25 virtual threads, HTTP timeout/retry, ekspor OTLP ke AWS CloudWatch Agent)
-
-*(Catatan: `config/application.yml` sudah dihapus agar tidak membingungkan; semua konfigurasi yang disediakan untuk service lain dipecah jelas berdasarkan nama profile-nya).*
+CAZKA Infrastructure is a centralized **Spring Cloud Config Server** built on **Spring Boot 4.1** and **Java 25**. It serves shared, composable YAML configuration profiles to CAZKA microservices and resolves `${...}` placeholders directly on the server using values fetched from **AWS Secrets Manager** (or any higher-precedence backend).
 
 ---
 
-## 2. Bagaimana Cara Kerja Pengambilan Nilai dari AWS Secrets Manager vs Lokal?
+## Tech Stack
 
-Spring Cloud Config Server sudah memiliki integrasi resmi bawaan dengan **AWS Secrets Manager** (`spring-cloud-config-server` + `software.amazon.awssdk:secretsmanager`).
+- **Runtime:** Java 25 (Virtual Threads enabled)
+- **Framework:** Spring Boot 4.1.1, Spring Cloud Config Server (`2025.1.5`)
+- **Secrets Backend:** AWS SDK v2 Secrets Manager (`software.amazon.awssdk:secretsmanager`)
+- **Observability:** Spring Boot Actuator, Micrometer + OTLP Metrics & OpenTelemetry Tracing, Logback + Logstash JSON Encoder
+- **Code Formatting:** Spotless (`google-java-format` AOSP style)
 
-Di dalam file [`config/application-postgres.yml`](./config/application-postgres.yml), nilai-nilai credential ditulis menggunakan key dengan format `<...>.<...>` beserta fallback lokal setelah tanda `:`:
+---
 
-```yaml
-spring:
-  datasource:
-    url: jdbc:postgresql://${cazka.postgres.host:localhost}:${cazka.postgres.port:5432}/${cazka.postgres.database:cazka}
-    username: ${cazka.postgres.username:postgres}
-    password: ${cazka.postgres.password:postgres}
+## Architecture Overview
+
+This repository separates **Config Server runtime settings** from **shared client configuration profiles**:
+
+| Path | Purpose |
+|---|---|
+| [`src/main/resources/application.yml`](./src/main/resources/application.yml) | Runtime configuration for the Config Server itself (HTTP port `8888`, active backend profiles `native` / `git` / `awssecretsmanager`, Actuator endpoints, logging). |
+| [`config/`](./config) | Shared, profile-scoped YAML files served to downstream microservices. Each service imports only the profiles it needs. |
+| [`src/main/java/com/cazka/infrastructure/config/PlaceholderResolvingEnvironmentRepository.java`](./src/main/java/com/cazka/infrastructure/config/PlaceholderResolvingEnvironmentRepository.java) | `@Primary` composite `EnvironmentRepository` that resolves `${...}` placeholders on the server before returning the `Environment` payload. |
+| [`src/main/java/com/cazka/infrastructure/observability/`](./src/main/java/com/cazka/infrastructure/observability) | Per-request HTTP access logging (`ConfigRequestLoggingFilter`) and custom Micrometer metrics (`ConfigServerMetrics`). |
+
+### Shared Configuration Profiles (`config/`)
+
+| Profile | File | Responsibility |
+|---|---|---|
+| `postgres` | [`config/application-postgres.yml`](./config/application-postgres.yml) | PostgreSQL datasource URL/credentials, HikariCP pool sizing, Hibernate `ddl-auto: validate`, UTC JDBC timezone. |
+| `aws-iot` | [`config/application-aws-iot.yml`](./config/application-aws-iot.yml) | AWS IoT Core MQTT endpoint (`8883`), device policy name, and PEM-encoded mTLS certificate material. |
+| `jwt` | [`config/application-jwt.yml`](./config/application-jwt.yml) | RS256 JWT issuer, access/refresh token TTLs, and RSA public/private keys. |
+| `observability` | [`config/application-observability.yml`](./config/application-observability.yml) | Virtual threads, Jackson UTC serialization, HTTP client timeouts/retries, CloudWatch log-group conventions, and OTLP metrics/tracing export. |
+
+---
+
+## How Server-Side Secret Injection Works
+
+By default, Spring Cloud Config Server's `CompositeEnvironmentRepository` returns each backend's `PropertySource` as-is (AWS Secrets Manager at `order: 1`, Git at `order: 2`) without substituting `${...}` placeholders inside `GET /{application}/{profiles}` responses.
+
+`PlaceholderResolvingEnvironmentRepository` solves this cleanly with **zero extra configuration or extra secret keys**:
+
+1. **Composite Fetch:** Delegates to `SearchPathCompositeEnvironmentRepository` so AWS Secrets Manager (`order: 1`) always takes precedence over Git/native YAML (`order: 2`).
+2. **Server-Side Resolution:** Uses Spring's `PropertyPlaceholderHelper` to replace `${key}` / `${key:default}` placeholders across all property sources (handling both plain `application/json` and origin-tracked `application/vnd.spring-cloud.config-server.v2+json` responses, as well as flat dotted keys and nested JSON secrets).
+   - For example, when AWS Secrets Manager provides `"cazka.postgres.host": "cazka-pg18.xxxx.ap-southeast-1.rds.amazonaws.com"`:
+     ```yaml
+     spring:
+       datasource:
+         url: jdbc:postgresql://${cazka.postgres.host:localhost}:${cazka.postgres.port:5432}/${cazka.postgres.database:cazka}
+     ```
+     is served to microservices as:
+     ```text
+     jdbc:postgresql://cazka-pg18.xxxx.ap-southeast-1.rds.amazonaws.com:5432/cazka
+     ```
+3. **Safe Local Fallbacks:** If a placeholder key is not defined in any loaded backend (for example during local `native` development without AWS Secrets Manager), the `${key:default}` expression is left intact so downstream Spring Boot services automatically fall back to the default (e.g. `localhost`) or allow local environment variable overrides.
+
+### AWS Secrets Manager Secret Format
+
+With `CAZKA_CONFIG_SERVER_PROFILES=git,awssecretsmanager` and `CAZKA_AWS_SECRETS_PREFIX=/cazka/development`, Spring Cloud Config Server reads secrets using its standard naming convention:
+
+- Shared across all services: `/cazka/development/application/`
+- Shared per profile: `/cazka/development/application-postgres/`, `/cazka/development/application-aws-iot/`, `/cazka/development/application-jwt/`
+- Service-specific: `/cazka/development/<service-name>/`, `/cazka/development/<service-name>-<profile>/`
+
+Store only the actual secret keys matching the placeholders in `config/application-*.yml`—no extra marker keys are required:
+
+```json
+{
+  "cazka.postgres.host": "cazka-pg18.xxxx.ap-southeast-1.rds.amazonaws.com",
+  "cazka.postgres.port": "5432",
+  "cazka.postgres.database": "cazka",
+  "cazka.postgres.username": "cazka_user",
+  "cazka.postgres.password": "replace-with-secret",
+  "cazka.aws.iot.endpoint": "xxxxxx-ats.iot.ap-southeast-1.amazonaws.com",
+  "cazka.aws.iot.root-ca-pem": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+  "cazka.aws.iot.certificate-pem": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+  "cazka.aws.iot.private-key-pem": "-----BEGIN RSA PRIVATE KEY-----\n...\n-----END RSA PRIVATE KEY-----",
+  "cazka.jwt.public-key": "-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----",
+  "cazka.jwt.private-key": "-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
+}
 ```
 
-### Flow Saat Deployment di AWS (`CAZKA_CONFIG_SERVER_PROFILES=git,aws-secretsmanager`)
-1. Di **AWS Secrets Manager** (dengan `prefix: /cazka/secret`), Anda cukup menyimpan secret dengan nama **`/cazka/secret/application`** (atau per profile seperti **`/cazka/secret/application-postgres`**, **`/cazka/secret/application-aws-iot`**, **`/cazka/secret/application-jwt`**) dengan key `<...>.<...>` seperti ini:
-   ```json
-   {
-     "cazka.postgres.host": "cazka-pg18.xxxx.ap-southeast-1.rds.amazonaws.com",
-     "cazka.postgres.port": "5432",
-     "cazka.postgres.database": "cazka",
-     "cazka.postgres.username": "cazka_user",
-     "cazka.postgres.password": "password-rahasia-dari-secret-manager",
-     "cazka.aws.iot.endpoint": "xxxxxx-ats.iot.ap-southeast-1.amazonaws.com",
-     "cazka.aws.iot.root-ca-pem": "-----BEGIN CERTIFICATE-----\nMIIDQTCCAimg...\n-----END CERTIFICATE-----",
-     "cazka.aws.iot.certificate-pem": "-----BEGIN CERTIFICATE-----\nMIIDWTCCAkGg...\n-----END CERTIFICATE-----",
-     "cazka.aws.iot.private-key-pem": "-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAK...\n-----END RSA PRIVATE KEY-----",
-     "cazka.jwt.public-key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkq...\n-----END PUBLIC KEY-----",
-     "cazka.jwt.private-key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADAN...\n-----END PRIVATE KEY-----"
-   }
-   ```
-2. Ketika microservice (misal `device-registry-service`) meminta profile `postgres,aws-iot` ke Config Server:
-   - Config Server otomatis mengambil file `application-postgres.yml` & `application-aws-iot.yml` dari Git **DAN** mengambil key `cazka.postgres.*` & `cazka.aws.iot.*` langsung dari **AWS Secrets Manager**.
-   - Karena `aws-secretsmanager` diset `order: 1` (prioritas tertinggi), nilai dari AWS Secrets Manager otomatis mengisi `${cazka.postgres.password:postgres}` dan `${cazka.postgres.host:localhost}`!
-   - **Hasilnya:** Tidak perlu expose credential DB/IoT/JWT ke environment variable OS ataupun CI/CD pipeline!
+---
 
-### Flow Saat Dicoba di Lokal (`CAZKA_CONFIG_SERVER_PROFILES=native` — default)
-1. Saat dijalankan di lokal, Config Server otomatis memakai profile `native` (hanya membaca folder `./config` di lokal dan **tidak** konek ke AWS Secrets Manager).
-2. Karena tidak mengambil dari AWS Secrets Manager, maka `${cazka.postgres.host:localhost}` dan `${cazka.postgres.password:postgres}` otomatis memakai nilai default setelah tanda `:` (yaitu `localhost:5432/cazka`, user `postgres`, password `postgres`).
-3. Jika ada file profile baru yang ditambahkan ke folder `config/` (misal `config/application-redis.yml`), langsung terbaca tanpa perlu rebuild Config Server!
+## Logging & Metrics (Observability)
+
+### Toggle JSON vs. Plain Console Logging
+
+Logback output format is controlled by the `CAZKA_LOG_JSON_ENABLED` environment variable (`cazka.logging.json.enabled`, default `true`):
+
+- `CAZKA_LOG_JSON_ENABLED=true` — Emits structured UTC JSON logs via `LogstashEncoder` with allowlisted MDC fields (`requestId`, `traceId`, `spanId`, `operation`, `clientApp`, `clientIp`, `httpMethod`, `httpPath`, `httpStatus`, `durationMs`, `outcome`, `errorCode`). Recommended for container/CloudWatch deployments.
+- `CAZKA_LOG_JSON_ENABLED=false` — Emits standard human-readable Spring Boot console logs. Recommended for local development.
+
+### Request Access Logging
+
+Every configuration hit from a client microservice is logged by `ConfigRequestLoggingFilter` (excluding `/actuator/**` health probes) with HTTP method, path, application name, client IP, status, outcome, and duration. `PlaceholderResolvingEnvironmentRepository` also logs resolved and deferred placeholder counts. Secret values and `Authorization` headers are never logged.
+
+### Micrometer Metrics
+
+Alongside standard JVM and Spring Boot HTTP metrics (`http.server.requests`), the Config Server publishes custom Micrometer meters exposed at `/actuator/metrics` and exported via OTLP when configured:
+
+| Metric | Type | Tags | Description |
+|---|---|---|---|
+| `cazka.config.requests` | Timer | `application`, `method`, `status`, `outcome` | Count and latency of incoming configuration requests from client microservices. |
+| `cazka.config.environment.resolution` | Timer | `application`, `outcome` | Time spent assembling backend repositories and resolving placeholders. |
+| `cazka.config.placeholders.resolved` | Counter | `application` | Number of placeholders resolved on the server. |
+| `cazka.config.placeholders.deferred` | Counter | `application` | Number of placeholders left for client-side defaults or overrides. |
 
 ---
 
-## 3. Environment Variables untuk CI/CD Pipeline & Docker Deployment
+## Environment Variables
 
-Nilai-nilai sensitif/spesifik deployment pada [`src/main/resources/application.yml`](./src/main/resources/application.yml) untuk profile `git` dan `aws-secretsmanager` **tidak memiliki default value** (pure di-inject dari CI/CD pipeline / container environment):
+Deployment properties for the `git` and `awssecretsmanager` profiles intentionally have no hardcoded defaults and must be injected by the runtime environment or CI/CD pipeline.
 
-| Environment Variable | Wajib di Deployment? | Contoh Nilai di CI/CD Pipeline | Keterangan |
+| Environment Variable | Required In Deployment | Default (Local) | Description |
 |---|---|---|---|
-| `CAZKA_CONFIG_SERVER_PROFILES` | **Wajib** | `git,aws-secretsmanager` | Mengaktifkan backend Git + AWS Secrets Manager |
-| `CAZKA_CONFIG_GIT_URI` | **Wajib** | `https://github.com/CazkaHub/infrastructure.git` | URL repository Git yang menyimpan folder `config/` |
-| `CAZKA_CONFIG_GIT_DEFAULT_LABEL` | **Wajib** | `main` | Branch Git yang dibaca oleh Config Server |
-| `CAZKA_CONFIG_GIT_SEARCH_PATHS` | **Wajib** | `config` | Path folder konfigurasi di dalam repository Git |
-| `CAZKA_AWS_REGION` | **Wajib** | `ap-southeast-1` | Region AWS Secrets Manager |
-| `CAZKA_AWS_SECRETS_PREFIX` | **Wajib** | `/cazka/development` | Prefix path secret di AWS Secrets Manager |
-| `CAZKA_SERVER_PORT` | Opsional | `8888` | Port HTTP Config Server (default `8888`) |
-| `CAZKA_LOG_LEVEL_ROOT` | Opsional | `INFO` | Log level root (default `INFO`) |
-| `CAZKA_LOG_LEVEL_APP` | Opsional | `INFO` | Log level package `com.cazka` (default `INFO`) |
+| `CAZKA_CONFIG_SERVER_PROFILES` | Yes | `native` | Active Spring profiles. Use `git,awssecretsmanager` in deployed environments. |
+| `CAZKA_CONFIG_GIT_URI` | Yes (`git`) | — | Git repository URI containing the `config/` directory. |
+| `CAZKA_CONFIG_GIT_USERNAME` | Yes (`git`, private repo) | — | Git authentication username. |
+| `CAZKA_CONFIG_GIT_PASSWORD` | Yes (`git`, private repo) | — | Git personal access token / password. |
+| `CAZKA_CONFIG_GIT_DEFAULT_LABEL` | Yes (`git`) | — | Default Git branch or tag (e.g., `main`). |
+| `CAZKA_CONFIG_GIT_SEARCH_PATHS` | Yes (`git`) | — | Folder path(s) inside the Git repository (e.g., `config`). |
+| `CAZKA_CONFIG_GIT_REFRESH_RATE` | No | `15` | Minimum interval (seconds) between Git repository fetches. |
+| `CAZKA_AWS_REGION` | Yes (`awssecretsmanager`) | — | AWS region for Secrets Manager (e.g., `ap-southeast-1`). |
+| `CAZKA_AWS_SECRETS_PREFIX` | Yes (`awssecretsmanager`) | — | Prefix path for secrets in AWS Secrets Manager (e.g., `/cazka/development`). |
+| `CAZKA_SERVER_PORT` | No | `8888` | HTTP listen port for the Config Server. |
+| `CAZKA_LOG_JSON_ENABLED` | No | `true` | Enables (`true`) or disables (`false`) Logback JSON console formatting. |
+| `CAZKA_LOG_LEVEL_ROOT` | No | `INFO` | Root logger level. |
+| `CAZKA_LOG_LEVEL_APP` | No | `INFO` | Logger level for `com.cazka`. |
+| `CAZKA_LOG_LEVEL_CONFIG` | No | `INFO` | Logger level for `org.springframework.cloud.config`. |
 
-### Build & Run Docker Container
+---
+
+## Local Development & Verification
+
 ```bash
-# Build image (Multi-stage, Layered JAR, Alpine JRE 25, Non-Root User)
+# Run locally with native profile (reads ./config directly) and plain console logs
+CAZKA_LOG_JSON_ENABLED=false ./mvnw spring-boot:run
+
+# Run test suite
+./mvnw test
+
+# Verify or apply Spotless Java code formatting (Google Java Format AOSP)
+./mvnw spotless:check
+./mvnw spotless:apply
+```
+
+Query a service configuration locally:
+
+```bash
+curl -s http://localhost:8888/device-registry-service/postgres,aws-iot,jwt,observability | jq
+```
+
+Inspect health and custom metrics:
+
+```bash
+curl -s http://localhost:8888/actuator/health
+curl -s http://localhost:8888/actuator/metrics/cazka.config.requests | jq
+curl -s http://localhost:8888/actuator/metrics/cazka.config.placeholders.resolved | jq
+```
+
+---
+
+## Docker Build & Run
+
+The [`Dockerfile`](./Dockerfile) uses a multi-stage build producing a layered Spring Boot JAR running on `eclipse-temurin:25-jre-alpine` as a non-root user (`cazka:10001`).
+
+```bash
+# Build image
 docker build -t cazka-infrastructure:latest .
 
-# Run container (contoh simulasi variabel dari CI/CD pipeline)
+# Run container in Git + AWS Secrets Manager mode
 docker run -d --name cazka-config-server -p 8888:8888 \
-  -e CAZKA_CONFIG_SERVER_PROFILES="git,aws-secretsmanager" \
+  -e CAZKA_CONFIG_SERVER_PROFILES="git,awssecretsmanager" \
   -e CAZKA_CONFIG_GIT_URI="https://github.com/CazkaHub/infrastructure.git" \
+  -e CAZKA_CONFIG_GIT_USERNAME="<git-user>" \
+  -e CAZKA_CONFIG_GIT_PASSWORD="<git-token>" \
   -e CAZKA_CONFIG_GIT_DEFAULT_LABEL="main" \
   -e CAZKA_CONFIG_GIT_SEARCH_PATHS="config" \
   -e CAZKA_AWS_REGION="ap-southeast-1" \
   -e CAZKA_AWS_SECRETS_PREFIX="/cazka/development" \
+  -e CAZKA_LOG_JSON_ENABLED="true" \
   cazka-infrastructure:latest
 ```
 
 ---
 
-## 4. Cara Pakai di Masing-Masing Microservice
+## Client Microservice Integration
 
-Di repository masing-masing microservice (yang mengurus port dan config spesifiknya sendiri), cukup tambahkan dependency `spring-cloud-starter-config` dan pilih profile general apa saja yang mau diambil dari Config Server pada `application.yml` service tersebut:
+Add `org.springframework.cloud:spring-cloud-starter-config` to each microservice and import only the shared profiles it needs:
 
 ```yaml
 server:
@@ -112,6 +202,5 @@ spring:
     import: "configserver:${CAZKA_CONFIG_SERVER_URI:http://localhost:8888}"
   cloud:
     config:
-      # Tinggal pilih profile general yang mau di-load dari Config Server
       profile: postgres,aws-iot,jwt,observability
 ```

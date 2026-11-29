@@ -1,6 +1,6 @@
 # ==============================================================================
 # Profile: jwt (config/application-jwt.yml)
-# Key credential yang diambil dari AWS Secrets Manager saat deployment:
+# Secret keys injected from AWS Secrets Manager in deployed environments:
 # - cazka.jwt.public-key
 # - cazka.jwt.private-key
 # ==============================================================================
