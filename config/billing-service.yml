@@ -1,0 +1,12 @@
+# ==============================================================================
+# Service-specific configuration: billing-service (config/billing-service.yml)
+# Diload otomatis oleh Spring Cloud Config Server saat spring.application.name=billing-service
+# ==============================================================================
+server:
+  port: ${CAZKA_SERVER_PORT:8084}
+
+cazka:
+  billing:
+    timezone: ${CAZKA_BILLING_TIMEZONE:Asia/Jakarta}
+    default-page-size: ${CAZKA_BILLING_DEFAULT_PAGE_SIZE:20}
+    max-page-size: ${CAZKA_BILLING_MAX_PAGE_SIZE:100}

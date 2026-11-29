@@ -1,0 +1,15 @@
+# ==============================================================================
+# Service-specific configuration: session-service
+# Diload otomatis oleh Spring Cloud Config Server saat spring.application.name=session-service
+# ==============================================================================
+server:
+  port: ${CAZKA_SERVER_PORT:8087}
+
+cazka:
+  session:
+    door-close-timeout-seconds: ${CAZKA_SESSION_DOOR_CLOSE_TIMEOUT_SECONDS:60}
+    timeout-poll-interval-ms: ${CAZKA_SESSION_TIMEOUT_POLL_INTERVAL_MS:10000}
+    timeout-scheduler-enabled: ${CAZKA_SESSION_TIMEOUT_SCHEDULER_ENABLED:true}
+    default-page-size: ${CAZKA_SESSION_DEFAULT_PAGE_SIZE:20}
+    max-page-size: ${CAZKA_SESSION_MAX_PAGE_SIZE:100}
+    max-export-range-days: ${CAZKA_SESSION_MAX_EXPORT_RANGE_DAYS:365}

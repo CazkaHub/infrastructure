@@ -1,0 +1,20 @@
+# ==============================================================================
+# Service-specific configuration: auth-service (config/auth-service.yml)
+# Diload otomatis oleh Spring Cloud Config Server saat spring.application.name=auth-service
+# ==============================================================================
+server:
+  port: ${CAZKA_SERVER_PORT:8083}
+
+cazka:
+  auth:
+    argon2:
+      salt-length: ${CAZKA_AUTH_ARGON2_SALT_LENGTH:16}
+      hash-length: ${CAZKA_AUTH_ARGON2_HASH_LENGTH:32}
+      parallelism: ${CAZKA_AUTH_ARGON2_PARALLELISM:1}
+      memory-kb: ${CAZKA_AUTH_ARGON2_MEMORY_KB:16384}
+      iterations: ${CAZKA_AUTH_ARGON2_ITERATIONS:2}
+    rate-limit:
+      enabled: ${CAZKA_AUTH_RATE_LIMIT_ENABLED:true}
+      max-attempts: ${CAZKA_AUTH_RATE_LIMIT_MAX_ATTEMPTS:10}
+      window-seconds: ${CAZKA_AUTH_RATE_LIMIT_WINDOW_SECONDS:60}
+    trust-forwarded-headers: ${CAZKA_AUTH_TRUST_FORWARDED_HEADERS:false}

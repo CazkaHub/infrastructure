@@ -1,0 +1,39 @@
+# ==============================================================================
+# Service-specific configuration: api-gateway
+# Diload otomatis oleh Spring Cloud Config Server saat spring.application.name=api-gateway
+# ==============================================================================
+server:
+  port: ${CAZKA_SERVER_PORT:8081}
+
+cazka:
+  gateway:
+    routes:
+      auth-service-uri: ${CAZKA_AUTH_SERVICE_URI:http://localhost:8083}
+      device-registry-service-uri: ${CAZKA_REGISTRY_SERVICE_URI:http://localhost:8082}
+      core-service-uri: ${CAZKA_CORE_SERVICE_URI:http://localhost:8086}
+      billing-service-uri: ${CAZKA_BILLING_SERVICE_URI:http://localhost:8084}
+      card-service-uri: ${CAZKA_CARD_SERVICE_URI:http://localhost:8085}
+      session-service-uri: ${CAZKA_SESSION_SERVICE_URI:http://localhost:8087}
+      telemetry-service-uri: ${CAZKA_TELEMETRY_SERVICE_URI:http://localhost:8088}
+      analytics-service-uri: ${CAZKA_ANALYTICS_SERVICE_URI:http://localhost:8089}
+    http:
+      connect-timeout-ms: ${CAZKA_GATEWAY_CONNECT_TIMEOUT_MS:3000}
+      read-timeout-ms: ${CAZKA_GATEWAY_READ_TIMEOUT_MS:15000}
+    cors:
+      allowed-origins:
+        - ${CAZKA_DASHBOARD_ORIGIN:http://localhost:3000}
+      allowed-methods:
+        - GET
+        - POST
+        - PATCH
+        - OPTIONS
+      allowed-headers:
+        - Authorization
+        - Content-Type
+        - X-Request-Id
+        - Accept
+      exposed-headers:
+        - X-Request-Id
+        - Content-Disposition
+      allow-credentials: false
+      max-age-seconds: 3600

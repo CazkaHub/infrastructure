@@ -1,0 +1,13 @@
+# ==============================================================================
+# Service-specific configuration: device-registry-service
+# Diload otomatis oleh Spring Cloud Config Server saat spring.application.name=device-registry-service
+# ==============================================================================
+server:
+  port: ${CAZKA_SERVER_PORT:8082}
+
+cazka:
+  registry:
+    default-page-size: ${CAZKA_REGISTRY_DEFAULT_PAGE_SIZE:20}
+    max-page-size: ${CAZKA_REGISTRY_MAX_PAGE_SIZE:100}
+    thing-name-prefix: ${CAZKA_REGISTRY_THING_PREFIX:cazka-esp32-}
+    aws-iot-control-plane-enabled: ${CAZKA_REGISTRY_AWS_IOT_ENABLED:true}

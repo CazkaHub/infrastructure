@@ -1,0 +1,12 @@
+# ==============================================================================
+# Service-specific configuration: telemetry-service
+# Diload otomatis oleh Spring Cloud Config Server saat spring.application.name=telemetry-service
+# ==============================================================================
+server:
+  port: ${CAZKA_SERVER_PORT:8088}
+
+cazka:
+  telemetry:
+    device-registry-base-url: ${CAZKA_DEVICE_REGISTRY_BASE_URL:http://localhost:8082}
+    registry-connect-timeout-ms: ${CAZKA_TELEMETRY_REGISTRY_CONNECT_TIMEOUT_MS:2000}
+    registry-read-timeout-ms: ${CAZKA_TELEMETRY_REGISTRY_READ_TIMEOUT_MS:5000}

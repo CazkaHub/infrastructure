@@ -1,0 +1,10 @@
+# ==============================================================================
+# Service-specific configuration: analytics-service
+# Diload otomatis oleh Spring Cloud Config Server saat spring.application.name=analytics-service
+# ==============================================================================
+server:
+  port: ${CAZKA_SERVER_PORT:8089}
+
+cazka:
+  analytics:
+    default-timezone: ${CAZKA_ANALYTICS_DEFAULT_TIMEZONE:Asia/Jakarta}

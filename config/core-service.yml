@@ -1,0 +1,19 @@
+# ==============================================================================
+# Service-specific configuration: core-service
+# Diload otomatis oleh Spring Cloud Config Server saat spring.application.name=core-service
+# ==============================================================================
+server:
+  port: ${CAZKA_SERVER_PORT:8086}
+
+cazka:
+  core:
+    device-registry-base-url: ${CAZKA_DEVICE_REGISTRY_BASE_URL:http://localhost:8082}
+    session-service-base-url: ${CAZKA_SESSION_SERVICE_BASE_URL:http://localhost:8087}
+    billing-service-base-url: ${CAZKA_BILLING_SERVICE_BASE_URL:http://localhost:8084}
+    card-service-base-url: ${CAZKA_CARD_SERVICE_BASE_URL:http://localhost:8085}
+    telemetry-service-base-url: ${CAZKA_TELEMETRY_SERVICE_BASE_URL:http://localhost:8088}
+    analytics-service-base-url: ${CAZKA_ANALYTICS_SERVICE_BASE_URL:http://localhost:8089}
+    http-connect-timeout-ms: ${CAZKA_CORE_HTTP_CONNECT_TIMEOUT_MS:2000}
+    http-read-timeout-ms: ${CAZKA_CORE_HTTP_READ_TIMEOUT_MS:5000}
+    analytics-ingest-enabled: ${CAZKA_CORE_ANALYTICS_INGEST_ENABLED:true}
+    mqtt-transport-mode: ${CAZKA_CORE_MQTT_TRANSPORT_MODE:stub}
