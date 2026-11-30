@@ -55,6 +55,7 @@ public class ConfigRequestLoggingFilter extends OncePerRequestFilter {
         String application = extractApplication(path);
 
         MDC.put("requestId", requestId);
+        response.setHeader(HEADER_REQUEST_ID, requestId);
         MDC.put("operation", OPERATION_CONFIG_FETCH);
         MDC.put("clientApp", application);
         MDC.put("clientIp", clientIp);

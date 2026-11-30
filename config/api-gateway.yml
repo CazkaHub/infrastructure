@@ -26,6 +26,7 @@ cazka:
         - GET
         - POST
         - PATCH
+        - DELETE
         - OPTIONS
       allowed-headers:
         - Authorization
