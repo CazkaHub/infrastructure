@@ -43,18 +43,17 @@ public class PlaceholderResolvingEnvironmentRepository
     private static final PropertyPlaceholderHelper PLACEHOLDER_HELPER =
             new PropertyPlaceholderHelper("${", "}", null, null, true);
 
-    private final ConfigServerMetrics metrics;
+    @Autowired private ConfigServerMetrics metrics;
 
+    @Autowired
     public PlaceholderResolvingEnvironmentRepository(
             @Autowired(required = false) List<EnvironmentRepository> environmentRepositories,
             ConfigServerProperties configServerProperties,
-            ObjectProvider<ObservationRegistry> observationRegistry,
-            ConfigServerMetrics metrics) {
+            ObjectProvider<ObservationRegistry> observationRegistry) {
         super(
                 environmentRepositories != null ? environmentRepositories : List.of(),
                 observationRegistry.getIfAvailable(() -> ObservationRegistry.NOOP),
                 configServerProperties.isFailOnCompositeError());
-        this.metrics = metrics;
     }
 
     @Override

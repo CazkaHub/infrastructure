@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -34,11 +35,7 @@ public class ConfigRequestLoggingFilter extends OncePerRequestFilter {
     private static final String HEADER_FORWARDED_FOR = "X-Forwarded-For";
     private static final String OPERATION_CONFIG_FETCH = "config.fetch";
 
-    private final ConfigServerMetrics metrics;
-
-    public ConfigRequestLoggingFilter(ConfigServerMetrics metrics) {
-        this.metrics = metrics;
-    }
+    @Autowired private ConfigServerMetrics metrics;
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
