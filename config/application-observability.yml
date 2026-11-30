@@ -4,6 +4,9 @@
 # Micrometer + OpenTelemetry OTLP export settings for Amazon CloudWatch Agent.
 # ==============================================================================
 cazka:
+  logging:
+    json:
+      enabled: ${CAZKA_LOG_JSON_ENABLED:true}
   environment: ${CAZKA_ENVIRONMENT:development}
   timezone:
     display: Asia/Jakarta
