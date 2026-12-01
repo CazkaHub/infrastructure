@@ -7,12 +7,12 @@ server:
 
 cazka:
   core:
-    device-registry-base-url: ${CAZKA_DEVICE_REGISTRY_BASE_URL:http://localhost:8082}
-    session-service-base-url: ${CAZKA_SESSION_SERVICE_BASE_URL:http://localhost:8087}
-    billing-service-base-url: ${CAZKA_BILLING_SERVICE_BASE_URL:http://localhost:8084}
-    card-service-base-url: ${CAZKA_CARD_SERVICE_BASE_URL:http://localhost:8085}
-    telemetry-service-base-url: ${CAZKA_TELEMETRY_SERVICE_BASE_URL:http://localhost:8088}
-    analytics-service-base-url: ${CAZKA_ANALYTICS_SERVICE_BASE_URL:http://localhost:8089}
+    device-registry-base-url: ${CAZKA_DEVICE_REGISTRY_BASE_URL:http://cazka.device-registry-service.internal:8082}
+    session-service-base-url: ${CAZKA_SESSION_SERVICE_BASE_URL:http://cazka.session-service.internal:8087}
+    billing-service-base-url: ${CAZKA_BILLING_SERVICE_BASE_URL:http://cazka.billing-service.internal:8084}
+    card-service-base-url: ${CAZKA_CARD_SERVICE_BASE_URL:http://cazka.card-service.internal:8085}
+    telemetry-service-base-url: ${CAZKA_TELEMETRY_SERVICE_BASE_URL:http://cazka.telemetry-service.internal:8088}
+    analytics-service-base-url: ${CAZKA_ANALYTICS_SERVICE_BASE_URL:http://cazka.analytics-service.internal:8089}
     http-connect-timeout-ms: ${CAZKA_CORE_HTTP_CONNECT_TIMEOUT_MS:2000}
     http-read-timeout-ms: ${CAZKA_CORE_HTTP_READ_TIMEOUT_MS:5000}
     analytics-ingest-enabled: ${CAZKA_CORE_ANALYTICS_INGEST_ENABLED:true}
