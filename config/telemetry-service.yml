@@ -7,6 +7,6 @@ server:
 
 cazka:
   telemetry:
-    device-registry-base-url: ${CAZKA_DEVICE_REGISTRY_BASE_URL:http://localhost:8082}
+    device-registry-base-url: ${CAZKA_DEVICE_REGISTRY_BASE_URL:http://cazka.device-registry-service.internal:8082}
     registry-connect-timeout-ms: ${CAZKA_TELEMETRY_REGISTRY_CONNECT_TIMEOUT_MS:2000}
     registry-read-timeout-ms: ${CAZKA_TELEMETRY_REGISTRY_READ_TIMEOUT_MS:5000}
