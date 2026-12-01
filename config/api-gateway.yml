@@ -8,14 +8,14 @@ server:
 cazka:
   gateway:
     routes:
-      auth-service-uri: ${CAZKA_AUTH_SERVICE_URI:http://localhost:8083}
-      device-registry-service-uri: ${CAZKA_REGISTRY_SERVICE_URI:http://localhost:8082}
-      core-service-uri: ${CAZKA_CORE_SERVICE_URI:http://localhost:8086}
-      billing-service-uri: ${CAZKA_BILLING_SERVICE_URI:http://localhost:8084}
-      card-service-uri: ${CAZKA_CARD_SERVICE_URI:http://localhost:8085}
-      session-service-uri: ${CAZKA_SESSION_SERVICE_URI:http://localhost:8087}
-      telemetry-service-uri: ${CAZKA_TELEMETRY_SERVICE_URI:http://localhost:8088}
-      analytics-service-uri: ${CAZKA_ANALYTICS_SERVICE_URI:http://localhost:8089}
+      auth-service-uri: ${CAZKA_AUTH_SERVICE_URI:http://cazka.auth-service.internal:8083}
+      device-registry-service-uri: ${CAZKA_REGISTRY_SERVICE_URI:http://cazka.device-registry-service.internal:8082}
+      core-service-uri: ${CAZKA_CORE_SERVICE_URI:http://cazka.core-service.internal:8086}
+      billing-service-uri: ${CAZKA_BILLING_SERVICE_URI:http://cazka.billing-service.internal:8084}
+      card-service-uri: ${CAZKA_CARD_SERVICE_URI:http://cazka.card-service.internal:8085}
+      session-service-uri: ${CAZKA_SESSION_SERVICE_URI:http://cazka.session-service.internal:8087}
+      telemetry-service-uri: ${CAZKA_TELEMETRY_SERVICE_URI:http://cazka.telemetry-service.internal:8088}
+      analytics-service-uri: ${CAZKA_ANALYTICS_SERVICE_URI:http://cazka.analytics-service.internal:8089}
     http:
       connect-timeout-ms: ${CAZKA_GATEWAY_CONNECT_TIMEOUT_MS:3000}
       read-timeout-ms: ${CAZKA_GATEWAY_READ_TIMEOUT_MS:15000}
