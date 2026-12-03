@@ -14,7 +14,7 @@ aws:
     region: ${cazka.aws.region:ap-southeast-1}
     broker-endpoint: ${cazka.aws.iot.endpoint:localhost.iot.ap-southeast-1.amazonaws.com}
     mqtt-port: 8883
-    default-policy-name: ${cazka.aws.iot.policy-name:ChargeLockerDeviceStrictPolicy}
+    default-policy-name: ${cazka.aws.iot.policy-name:ChargeLocker-Device-Policy}
     root-ca-pem: ${cazka.aws.iot.root-ca-pem:local-dev-root-ca-pem}
     certificate-pem: ${cazka.aws.iot.certificate-pem:local-dev-certificate-pem}
     private-key-pem: ${cazka.aws.iot.private-key-pem:local-dev-private-key-pem}
