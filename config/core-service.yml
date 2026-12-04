@@ -16,4 +16,4 @@ cazka:
     http-connect-timeout-ms: ${CAZKA_CORE_HTTP_CONNECT_TIMEOUT_MS:2000}
     http-read-timeout-ms: ${CAZKA_CORE_HTTP_READ_TIMEOUT_MS:5000}
     analytics-ingest-enabled: ${CAZKA_CORE_ANALYTICS_INGEST_ENABLED:true}
-    mqtt-transport-mode: ${CAZKA_CORE_MQTT_TRANSPORT_MODE:stub}
+    mqtt-transport-mode: ${CAZKA_CORE_MQTT_TRANSPORT_MODE:aws-iot}
